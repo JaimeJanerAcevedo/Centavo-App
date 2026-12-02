@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Centavo — Finanzas Personales</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- AUTH VIEW -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="2.5" />
+            <path d="M22.5 13.5C21.3 12 19.6 11.2 17.7 11.2C14.2 11.2 11.8 13.9 11.8 18C11.8 22.1 14.2 24.8 17.7 24.8C19.6 24.8 21.3 24 22.5 22.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="18" y1="8.5" x2="18" y2="27.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Centavo</h1>
+          <p class="muted">Cada centavo cuenta. Controla gastos, presupuestos y alertas.</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active" type="button">Iniciar sesión</button>
+        <button id="tab-register" class="tab-btn" type="button">Crear cuenta</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <label>
+          Correo electrónico
+          <input type="email" id="login-email" required placeholder="tu@correo.com" autocomplete="email" />
+        </label>
+        <label>
+          Contraseña
+          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">Entrar a Centavo</button>
+        <button type="button" id="btn-demo-login" class="btn btn-ghost btn-full">
+          Probar con cuenta Demo (demo@centavo.app)
+        </button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <label>
+          Nombre
+          <input type="text" id="reg-name" required placeholder="Tu nombre" />
+        </label>
+        <label>
+          Correo electrónico
+          <input type="email" id="reg-email" required placeholder="tu@correo.com" />
+        </label>
+        <label>
+          Contraseña (mín. 6 caracteres)
+          <input type="password" id="reg-password" required minlength="6" placeholder="••••••••" />
+        </label>
+        <label>
+          Moneda principal
+          <select id="reg-currency">
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+            <option value="MXN">MXN ($)</option>
+            <option value="COP">COP ($)</option>
+            <option value="ARS">ARS ($)</option>
+            <option value="CLP">CLP ($)</option>
+            <option value="PEN">PEN (S/)</option>
+            <option value="BRL">BRL (R$)</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">Crear mi cuenta</button>
+      </form>
+
+      <p id="auth-error" class="form-error hidden"></p>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-inline">
+          <div class="logo-mark small">
+            <svg viewBox="0 0 36 36" fill="none">
+              <circle cx="18" cy="18" r="16" stroke="currentColor" stroke-width="2.5" />
+              <path d="M22.5 13.5C21.3 12 19.6 11.2 17.7 11.2C14.2 11.2 11.8 13.9 11.8 18C11.8 22.1 14.2 24.8 17.7 24.8C19.6 24.8 21.3 24 22.5 22.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+              <line x1="18" y1="8.5" x2="18" y2="27.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
+            </svg>
+          </div>
+          <span class="brand-name">Centavo</span>
+        </div>
+
+        <nav class="nav-menu">
+          <button class="nav-item active" data-view="dashboard" type="button">
+            <span>Resumen</span>
+          </button>
+          <button class="nav-item" data-view="transactions" type="button">
+            <span>Gastos e Ingresos</span>
+          </button>
+          <button class="nav-item" data-view="budgets" type="button">
+            <span>Presupuestos</span>
+          </button>
+          <button class="nav-item" data-view="alerts" type="button">
+            <span>Alertas</span>
+            <span id="nav-alerts-badge" class="badge badge-danger hidden">0</span>
+          </button>
+          <button class="nav-item" data-view="reports" type="button">
+            <span>Reportes</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="services-status">
+          <div class="services-title">Microservicios</div>
+          <ul id="services-health-list" class="services-list"></ul>
+        </div>
+
+        <div class="user-card">
+          <div class="user-info">
+            <div id="user-name" class="user-name">—</div>
+            <div id="user-email" class="user-email">—</div>
+          </div>
+          <button id="btn-logout" class="btn btn-ghost btn-sm" type="button" title="Cerrar sesión">Salir</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h2 id="view-title">Resumen</h2>
+          <div class="month-picker">
+            <button id="btn-prev-month" class="icon-btn" type="button" title="Mes anterior">‹</button>
+            <span id="current-month-label" class="month-label">—</span>
+            <button id="btn-next-month" class="icon-btn" type="button" title="Mes siguiente">›</button>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-seed-demo" class="btn btn-ghost btn-sm hidden" type="button">
+            Cargar datos de ejemplo
+          </button>
+          <button id="btn-quick-tx" class="btn btn-primary" type="button">+ Registrar movimiento</button>
+        </div>
+      </header>
+
+      <!-- ALERT BANNER -->
+      <div id="overspend-banner" class="alert-banner hidden"></div>
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Balance del mes</div>
+            <div id="kpi-balance" class="kpi-value">$0.00</div>
+            <div id="kpi-balance-sub" class="kpi-sub muted">Ingresos menos gastos</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ingresos</div>
+            <div id="kpi-income" class="kpi-value text-emerald">$0.00</div>
+            <div class="kpi-sub muted">Total recibido en el mes</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Gastos totales</div>
+            <div id="kpi-expense" class="kpi-value text-coral">$0.00</div>
+            <div id="kpi-tx-count" class="kpi-sub muted">0 movimientos</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Presupuesto usado</div>
+            <div id="kpi-budget-pct" class="kpi-value">0%</div>
+            <div id="kpi-budget-sub" class="kpi-sub muted">Sin presupuestos aún</div>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Gastos por categoría</h3>
+              <span class="muted small">Distribución mensual</span>
+            </div>
+            <div id="donut-chart-container" class="donut-layout"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Estado de presupuestos</h3>
+              <button class="link-btn" data-goto="budgets" type="button">Gestionar →</button>
+            </div>
+            <div id="dashboard-budgets-list" class="budget-bars"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Movimientos recientes</h3>
+            <button class="link-btn" data-goto="transactions" type="button">Ver todos →</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Descripción</th>
+                  <th>Categoría</th>
+                  <th class="right">Monto</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: TRANSACTIONS -->
+      <section id="view-transactions" class="view hidden">
+        <div class="card">
+          <div class="card-header">
+            <h3 id="tx-form-title">Nuevo movimiento</h3>
+            <span id="auto-cat-pill" class="pill pill-auto hidden">Auto: Otros</span>
+          </div>
+          <form id="tx-form" class="inline-form">
+            <input type="hidden" id="tx-edit-id" value="" />
+            <div class="form-row">
+              <label>
+                Tipo
+                <select id="tx-type">
+                  <option value="expense">Gasto</option>
+                  <option value="income">Ingreso</option>
+                </select>
+              </label>
+              <label class="grow">
+                Descripción
+                <input type="text" id="tx-desc" required placeholder="Ej: Supermercado, Uber, Café, Salario..." />
+              </label>
+              <label>
+                Monto
+                <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00" />
+              </label>
+              <label>
+                Categoría
+                <select id="tx-category"></select>
+              </label>
+              <label>
+                Fecha
+                <input type="date" id="tx-date" required />
+              </label>
+            </div>
+            <div class="form-row align-end">
+              <label class="grow">
+                Notas (opcional)
+                <input type="text" id="tx-notes" placeholder="Detalles adicionales..." />
+              </label>
+              <div class="form-actions">
+                <button type="button" id="tx-cancel-edit" class="btn btn-ghost hidden">Cancelar</button>
+                <button type="submit" id="tx-submit-btn" class="btn btn-primary">Guardar movimiento</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header wrap">
+            <h3>Historial de movimientos</h3>
+            <div class="filters-bar">
+              <input type="search" id="filter-search" placeholder="Buscar descripción..." />
+              <select id="filter-type">
+                <option value="">Todos los tipos</option>
+                <option value="expense">Solo gastos</option>
+                <option value="income">Solo ingresos</option>
+              </select>
+              <select id="filter-category">
+                <option value="ALL">Todas las categorías</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Descripción</th>
+                  <th>Categoría</th>
+                  <th class="right">Monto</th>
+                  <th class="right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: BUDGETS -->
+      <section id="view-budgets" class="view hidden">
+        <div class="card">
+          <div class="card-header">
+            <h3>Definir presupuesto mensual</h3>
+            <span class="muted small">Recibirás una alerta automática al superar el umbral</span>
+          </div>
+          <form id="budget-form" class="inline-form">
+            <div class="form-row align-end">
+              <label class="grow">
+                Categoría
+                <select id="budget-category"></select>
+              </label>
+              <label>
+                Límite mensual
+                <input type="number" id="budget-limit" step="0.01" min="1" required placeholder="500.00" />
+              </label>
+              <label>
+                Alerta preventiva (%)
+                <input type="number" id="budget-threshold" min="10" max="100" value="80" required />
+              </label>
+              <button type="submit" class="btn btn-primary">Guardar presupuesto</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="budgets-grid" class="budgets-grid"></div>
+      </section>
+
+      <!-- VIEW: ALERTS -->
+      <section id="view-alerts" class="view hidden">
+        <div class="card">
+          <div class="card-header wrap">
+            <div>
+              <h3>Alertas de sobregasto y umbrales</h3>
+              <span class="muted small">Gestionadas por notifications-service</span>
+            </div>
+            <button id="btn-read-all" class="btn btn-ghost btn-sm" type="button">Marcar todas como leídas</button>
+          </div>
+          <div id="alerts-list" class="alerts-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Preferencias de notificación</h3>
+          </div>
+          <div class="prefs-list">
+            <label class="toggle-row">
+              <span>Avisos preventivos al alcanzar el umbral (ej. 80%)</span>
+              <input type="checkbox" id="pref-warning" checked />
+            </label>
+            <label class="toggle-row">
+              <span>Alertas críticas de sobregasto (>100%)</span>
+              <input type="checkbox" id="pref-exceeded" checked />
+            </label>
+            <label class="toggle-row">
+              <span>Resumen financiero mensual</span>
+              <input type="checkbox" id="pref-digest" checked />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: REPORTS -->
+      <section id="view-reports" class="view hidden">
+        <div class="card">
+          <div class="card-header wrap">
+            <div>
+              <h3>Reporte automático del mes</h3>
+              <span class="muted small">Consolidado por reports-service desde transacciones y presupuestos</span>
+            </div>
+            <div class="form-actions">
+              <button id="btn-generate-report" class="btn btn-primary btn-sm" type="button">Guardar snapshot</button>
+              <button id="btn-export-csv" class="btn btn-ghost btn-sm" type="button">Descargar CSV</button>
+            </div>
+          </div>
+
+          <div id="report-overview" class="report-overview"></div>
+          <div id="report-insights" class="insights-list"></div>
+
+          <div class="table-wrap mt-16">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Categoría</th>
+                  <th class="right">Gastado</th>
+                  <th class="right">Presupuesto</th>
+                  <th class="right">Variación</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="report-breakdown-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Historial de reportes guardados</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Mes</th>
+                  <th>Generado</th>
+                  <th class="right">Ingresos</th>
+                  <th class="right">Gastos</th>
+                  <th class="right">Salud</th>
+                </tr>
+              </thead>
+              <tbody id="report-history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/config.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
