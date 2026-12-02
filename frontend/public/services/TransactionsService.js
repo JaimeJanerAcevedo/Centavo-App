@@ -18,6 +18,14 @@ export function listTransactionsRequest(token, { month } = {}) {
   });
 }
 
+export function getTransactionsSummaryRequest(token, month) {
+  const query = month ? `?month=${encodeURIComponent(month)}` : "";
+  return apiRequest("transactions", `/transactions/summary${query}`, {
+    method: "GET",
+    token,
+  });
+}
+
 export function getCategoriesRequest() {
   return apiRequest("transactions", "/transactions/categories", {
     method: "GET",
@@ -29,5 +37,12 @@ export function createTransactionRequest(token, payload) {
     method: "POST",
     token,
     body: payload,
+  });
+}
+
+export function deleteTransactionRequest(token, id) {
+  return apiRequest("transactions", `/transactions/${id}`, {
+    method: "DELETE",
+    token,
   });
 }

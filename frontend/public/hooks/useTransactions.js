@@ -4,18 +4,12 @@
 
 import {
   createTransactionRequest,
+  deleteTransactionRequest,
   getCategoriesRequest,
+  getTransactionsSummaryRequest,
   listTransactionsRequest,
 } from "../services/TransactionsService.js";
 import { useStore } from "./useStore.js";
-
-function mergeExpenseCategories(expenseList) {
-  const base = Array.isArray(expenseList) ? expenseList : [];
-  if (base.includes("Comida")) {
-    return base;
-  }
-  return ["Comida", ...base];
-}
 
 export function useTransactions() {
   const { getState, setState } = useStore();
@@ -26,10 +20,28 @@ export function useTransactions() {
     }));
   };
 
+  const loadSummary = async (monthOverride) => {
+    const { token } = getState().auth;
+    if (!token) {
+      updateTransactions({ summary: null });
+      return null;
+    }
+    const month = monthOverride || getState().ui.month;
+    try {
+      const summary = await getTransactionsSummaryRequest(token, month);
+      updateTransactions({ summary });
+      return summary;
+    } catch {
+      return null;
+    }
+  };
+
   const loadCategories = async () => {
     try {
       const data = await getCategoriesRequest();
-      const expense = mergeExpenseCategories(data.expense);
+      const expense = Array.isArray(data.expense)
+        ? data.expense
+        : getState().transactions.categories.expense;
       const income = Array.isArray(data.income)
         ? data.income
         : getState().transactions.categories.income;
@@ -49,9 +61,10 @@ export function useTransactions() {
       return [];
     }
 
+    const month = filters.month !== undefined ? filters.month : getState().ui.month;
     updateTransactions({ isLoading: true, error: "" });
     try {
-      const data = await listTransactionsRequest(token, filters);
+      const data = await listTransactionsRequest(token, { ...filters, month });
       const items = Array.isArray(data.transactions) ? data.transactions : [];
       updateTransactions({
         items,
@@ -104,14 +117,17 @@ export function useTransactions() {
     }
   };
 
-  const clearTransactions = () => {
-    updateTransactions({
-      items: [],
-      isLoading: false,
-      isSubmitting: false,
-      error: "",
-      formError: "",
-    });
+  const deleteTransaction = async (id) => {
+    const { token } = getState().auth;
+    if (!token) return false;
+    try {
+      await deleteTransactionRequest(token, id);
+      await loadTransactions();
+      return true;
+    } catch (err) {
+      updateTransactions({ error: err.message || "No se pudo eliminar la transacción" });
+      return false;
+    }
   };
 
   return {
@@ -119,8 +135,9 @@ export function useTransactions() {
       return getState().transactions;
     },
     loadCategories,
+    loadSummary,
     loadTransactions,
     createTransaction,
-    clearTransactions,
+    deleteTransaction,
   };
 }

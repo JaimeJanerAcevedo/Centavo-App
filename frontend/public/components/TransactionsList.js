@@ -5,7 +5,7 @@
 import { createEl } from "../utils/DomHelpers.js";
 import { formatMoney } from "../utils/Formatters.js";
 
-function TransactionRow({ transaction, currency }) {
+function TransactionRow({ transaction, currency, onDelete }) {
   const isIncome = transaction.type === "income";
   const sign = isIncome ? "+" : "-";
   const amountClass = isIncome ? "right text-emerald" : "right text-coral";
@@ -29,6 +29,19 @@ function TransactionRow({ transaction, currency }) {
       "td",
       { className: amountClass },
       createEl("strong", {}, `${sign}${formatMoney(transaction.amount, currency)}`)
+    ),
+    createEl(
+      "td",
+      { className: "right" },
+      createEl(
+        "button",
+        {
+          type: "button",
+          className: "btn btn-danger-ghost btn-sm",
+          onClick: () => onDelete && onDelete(transaction.id),
+        },
+        "Eliminar"
+      )
     )
   );
 }
@@ -38,6 +51,7 @@ export function TransactionsList({
   currency = "USD",
   isLoading = false,
   error = "",
+  onDeleteTransaction,
 }) {
   const countLabel = `${transactions.length} movimiento${transactions.length === 1 ? "" : "s"}`;
 
@@ -47,7 +61,7 @@ export function TransactionsList({
       createEl(
         "tr",
         {},
-        createEl("td", { colSpan: 4, className: "empty-state" }, "Cargando transacciones...")
+        createEl("td", { colSpan: 5, className: "empty-state" }, "Cargando transacciones...")
       ),
     ];
   } else if (transactions.length === 0) {
@@ -57,13 +71,15 @@ export function TransactionsList({
         {},
         createEl(
           "td",
-          { colSpan: 4, className: "empty-state" },
-          "No hay transacciones registradas todavía."
+          { colSpan: 5, className: "empty-state" },
+          "No hay transacciones registradas todavía en este mes."
         )
       ),
     ];
   } else {
-    bodyRows = transactions.map((transaction) => TransactionRow({ transaction, currency }));
+    bodyRows = transactions.map((transaction) =>
+      TransactionRow({ transaction, currency, onDelete: onDeleteTransaction })
+    );
   }
 
   return createEl(
@@ -91,7 +107,8 @@ export function TransactionsList({
             createEl("th", {}, "Fecha"),
             createEl("th", {}, "Descripción"),
             createEl("th", {}, "Categoría"),
-            createEl("th", { className: "right" }, "Monto")
+            createEl("th", { className: "right" }, "Monto"),
+            createEl("th", { className: "right" }, "Acciones")
           )
         ),
         createEl("tbody", { id: "transactions-tbody" }, ...bodyRows)

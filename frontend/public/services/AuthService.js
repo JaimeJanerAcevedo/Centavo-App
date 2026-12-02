@@ -11,6 +11,13 @@ export function loginRequest({ email, password }) {
   });
 }
 
+export function registerRequest({ name, email, password, currency = "USD" }) {
+  return apiRequest("auth", "/auth/register", {
+    method: "POST",
+    body: { name, email, password, currency },
+  });
+}
+
 export function verifySessionRequest(token) {
   return apiRequest("auth", "/auth/verify", {
     method: "GET",

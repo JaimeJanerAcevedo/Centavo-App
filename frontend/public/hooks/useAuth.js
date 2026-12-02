@@ -3,7 +3,7 @@
  */
 
 import { setUnauthorizedHandler } from "../services/ApiClient.js";
-import { loginRequest, verifySessionRequest } from "../services/AuthService.js";
+import { loginRequest, registerRequest, verifySessionRequest } from "../services/AuthService.js";
 import { useStore } from "./useStore.js";
 
 const TOKEN_STORAGE_KEY = "centavo_token";
@@ -36,6 +36,30 @@ export function useAuth() {
         error: "",
         formError: "",
       },
+      budgets: {
+        ...state.budgets,
+        items: [],
+        summary: null,
+        isLoading: false,
+        isSubmitting: false,
+        error: "",
+        formError: "",
+      },
+      notifications: {
+        ...state.notifications,
+        items: [],
+        unreadCount: 0,
+        isLoading: false,
+        error: "",
+      },
+      reports: {
+        ...state.reports,
+        report: null,
+        isLoading: false,
+        isSaving: false,
+        error: "",
+        message: "",
+      },
     }));
   };
 
@@ -58,6 +82,33 @@ export function useAuth() {
       updateAuth({
         isLoading: false,
         error: err.message || "No se pudo iniciar sesión",
+      });
+      return null;
+    }
+  };
+
+  const register = async ({ name, email, password, currency }) => {
+    updateAuth({ isLoading: true, error: "" });
+    try {
+      const result = await registerRequest({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        currency,
+      });
+      localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
+      updateAuth({
+        token: result.token,
+        user: result.user,
+        isLoading: false,
+        isCheckingSession: false,
+        error: "",
+      });
+      return result.user;
+    } catch (err) {
+      updateAuth({
+        isLoading: false,
+        error: err.message || "No se pudo crear la cuenta",
       });
       return null;
     }
@@ -96,6 +147,7 @@ export function useAuth() {
       return getState().auth;
     },
     login,
+    register,
     loginDemo,
     verifySession,
     logout,

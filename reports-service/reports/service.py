@@ -158,26 +158,34 @@ def build_monthly_report_payload(
         )
     category_breakdown.sort(key=lambda x: x["spent"], reverse=True)
 
-    # Financial Health Score (0 - 100)
-    score = 70
-    if total_income > 0:
-        if savings_rate >= 25:
-            score += 20
-        elif savings_rate >= 10:
-            score += 10
-        elif savings_rate < 0:
-            score -= 25
+    # Financial Health Score (0 - 100), or None when there is no financial activity yet
+    transaction_count = int(tx_data.get("transaction_count", 0))
+    has_data = transaction_count > 0 or total_income > 0 or total_expense > 0
     exceeded_count = int(bdg_data.get("summary", {}).get("exceeded_count", 0))
     warning_count = int(bdg_data.get("summary", {}).get("warning_count", 0))
-    score -= exceeded_count * 12
-    score -= warning_count * 4
-    if budgets_list and exceeded_count == 0:
-        score += 10
-    health_score = max(0, min(100, score))
+
+    if not has_data:
+        health_score: int | None = None
+    else:
+        score = 70
+        if total_income > 0:
+            if savings_rate >= 25:
+                score += 20
+            elif savings_rate >= 10:
+                score += 10
+            elif savings_rate < 0:
+                score -= 25
+        elif total_expense > 0:
+            score -= 25
+        score -= exceeded_count * 12
+        score -= warning_count * 4
+        if budgets_list and exceeded_count == 0:
+            score += 10
+        health_score = max(0, min(100, score))
 
     # Automatic Spanish insights
     insights: list[dict[str, str]] = []
-    if total_expense == 0 and total_income == 0:
+    if not has_data:
         insights.append(
             {
                 "tone": "info",
@@ -218,6 +226,16 @@ def build_monthly_report_payload(
                         ),
                     }
                 )
+        elif total_expense > 0:
+            insights.append(
+                {
+                    "tone": "warning",
+                    "text": (
+                        f"Registraste {total_expense:.2f} en gastos pero aún no tienes ingresos "
+                        f"registrados en {month}."
+                    ),
+                }
+            )
 
         if by_category:
             top = by_category[0]
@@ -286,12 +304,13 @@ def build_monthly_report_payload(
         "previous_month": prev_month,
         "generated_at": generated_at or utc_now_iso(),
         "kpis": {
+            "has_data": has_data,
             "total_income": total_income,
             "total_expense": total_expense,
             "net_savings": net_savings,
             "savings_rate_pct": savings_rate,
             "avg_daily_expense": avg_daily_expense,
-            "transaction_count": int(tx_data.get("transaction_count", 0)),
+            "transaction_count": transaction_count,
             "expense_mom_pct": expense_mom_pct,
             "health_score": health_score,
         },
@@ -313,7 +332,12 @@ def render_report_csv(report: dict[str, Any], transactions: list[dict[str, Any]]
     writer.writerow(["Gastos", kpis["total_expense"]])
     writer.writerow(["Ahorro Neto", kpis["net_savings"]])
     writer.writerow(["Tasa de Ahorro (%)", kpis["savings_rate_pct"]])
-    writer.writerow(["Puntaje de Salud Financiera", kpis["health_score"]])
+    writer.writerow(
+        [
+            "Puntaje de Salud Financiera",
+            "Sin datos" if kpis["health_score"] is None else kpis["health_score"],
+        ]
+    )
     writer.writerow([])
     writer.writerow(["Fecha", "Tipo", "Categoría", "Descripción", "Monto", "Notas"])
     for tx in transactions:
