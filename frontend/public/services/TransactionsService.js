@@ -17,3 +17,17 @@ export function listTransactionsRequest(token, { month } = {}) {
     token,
   });
 }
+
+export function getCategoriesRequest() {
+  return apiRequest("transactions", "/transactions/categories", {
+    method: "GET",
+  });
+}
+
+export function createTransactionRequest(token, payload) {
+  return apiRequest("transactions", "/transactions", {
+    method: "POST",
+    token,
+    body: payload,
+  });
+}

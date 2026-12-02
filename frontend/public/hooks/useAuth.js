@@ -29,9 +29,12 @@ export function useAuth() {
         error: "",
       },
       transactions: {
+        ...state.transactions,
         items: [],
         isLoading: false,
+        isSubmitting: false,
         error: "",
+        formError: "",
       },
     }));
   };

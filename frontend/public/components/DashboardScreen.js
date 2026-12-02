@@ -4,13 +4,18 @@
 
 import { createEl } from "../utils/DomHelpers.js";
 import { BrandLogo } from "./BrandLogo.js";
+import { TransactionForm } from "./TransactionForm.js";
 import { TransactionsList } from "./TransactionsList.js";
 
 export function DashboardScreen({
   user,
   transactions = [],
+  categories,
   isLoading = false,
+  isSubmitting = false,
   error = "",
+  formError = "",
+  onCreateTransaction,
   onRefresh,
   onLogout,
 }) {
@@ -99,6 +104,12 @@ export function DashboardScreen({
       createEl(
         "section",
         { id: "view-transactions", className: "view active" },
+        TransactionForm({
+          categories,
+          isSubmitting,
+          error: formError,
+          onSubmit: onCreateTransaction,
+        }),
         TransactionsList({
           transactions,
           currency: user?.currency || "USD",

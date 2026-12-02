@@ -39,11 +39,15 @@ export function mountApp(rootElement) {
 
   let loadedForUserId = null;
 
+  const loadDashboardData = async () => {
+    await Promise.all([transactions.loadCategories(), transactions.loadTransactions()]);
+  };
+
   const handleLogin = async (email, password) => {
     const user = await auth.login(email, password);
     if (user) {
       loadedForUserId = user.id;
-      await transactions.loadTransactions();
+      await loadDashboardData();
     }
   };
 
@@ -51,7 +55,7 @@ export function mountApp(rootElement) {
     const user = await auth.loginDemo();
     if (user) {
       loadedForUserId = user.id;
-      await transactions.loadTransactions();
+      await loadDashboardData();
     }
   };
 
@@ -62,6 +66,10 @@ export function mountApp(rootElement) {
 
   const handleRefresh = () => {
     transactions.loadTransactions();
+  };
+
+  const handleCreateTransaction = async (payload) => {
+    await transactions.createTransaction(payload);
   };
 
   const render = (state) => {
@@ -79,8 +87,12 @@ export function mountApp(rootElement) {
       view = DashboardScreen({
         user: state.auth.user,
         transactions: state.transactions.items,
+        categories: state.transactions.categories,
         isLoading: state.transactions.isLoading,
+        isSubmitting: state.transactions.isSubmitting,
         error: state.transactions.error,
+        formError: state.transactions.formError,
+        onCreateTransaction: handleCreateTransaction,
         onRefresh: handleRefresh,
         onLogout: handleLogout,
       });
@@ -95,7 +107,7 @@ export function mountApp(rootElement) {
   auth.verifySession().then((user) => {
     if (user && loadedForUserId !== user.id) {
       loadedForUserId = user.id;
-      transactions.loadTransactions();
+      loadDashboardData();
     }
   });
 

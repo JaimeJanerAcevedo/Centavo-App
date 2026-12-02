@@ -2,6 +2,22 @@
  * Functional reactive store for Centavo frontend scaffold (no classes).
  */
 
+const DEFAULT_CATEGORIES = {
+  expense: [
+    "Comida",
+    "Alimentación",
+    "Transporte",
+    "Vivienda",
+    "Servicios",
+    "Entretenimiento",
+    "Salud",
+    "Compras",
+    "Educación",
+    "Otros",
+  ],
+  income: ["Salario", "Freelance", "Inversiones", "Otros Ingresos"],
+};
+
 const initialState = {
   auth: {
     token: localStorage.getItem("centavo_token") || "",
@@ -12,8 +28,11 @@ const initialState = {
   },
   transactions: {
     items: [],
+    categories: DEFAULT_CATEGORIES,
     isLoading: false,
+    isSubmitting: false,
     error: "",
+    formError: "",
   },
 };
 
